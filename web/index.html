@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LMIS Tree Visualizer — Tugas Praktikum 1 Teori Graph</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 45%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .badge.sky {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--sky);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 18px 22px 32px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 1024px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.88rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--sky);
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:hover { background: #334155; }
+    button.primary {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: #34d399;
+      color: #022c22;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--sky);
+      color: var(--sky);
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .metric-box {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .metric-box .k { font-size: 0.72rem; color: var(--muted); }
+    .metric-box .v { font-size: 1.12rem; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+    .metric-box .v.green { color: #34d399; }
+    .metric-box .v.sky { color: var(--sky); }
+
+    .theorem-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+    }
+    .theorem-item {
+      background: #0f172a;
+      border-left: 3px solid var(--accent);
+      padding: 7px 10px;
+      border-radius: 0 6px 6px 0;
+      color: #cbd5e1;
+    }
+
+    /* Solutions chips */
+    .solutions-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      max-height: 160px;
+      overflow-y: auto;
+    }
+    .sol-chip {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      cursor: pointer;
+      color: #cbd5e1;
+      transition: all 0.15s;
+    }
+    .sol-chip:hover { border-color: var(--accent); color: #fff; }
+    .sol-chip.selected {
+      background: var(--accent-soft);
+      border-color: #34d399;
+      color: #6ee7b7;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.3);
+    }
+
+    /* Sequence Strip */
+    .seq-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .seq-cell {
+      min-width: 44px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .seq-cell .idx { font-size: 0.65rem; color: var(--muted); }
+    .seq-cell .val { font-size: 0.92rem; font-weight: 700; font-family: ui-monospace, monospace; }
+    .seq-cell.hl {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #34d399;
+      color: #ecfdf5;
+      transform: translateY(-2px);
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--sky);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* SVG Viewport */
+    .canvas-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .svg-stage {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background: radial-gradient(circle at center, #111c36 0%, #090f1d 100%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+    }
+    .svg-stage:active { cursor: grabbing; }
+    .svg-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--sky);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      display: none;
+      max-width: 280px;
+      z-index: 10;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; max-height: 460px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid #1e293b;
+    }
+    th {
+      background: #0f172a;
+      color: var(--sky);
+      position: sticky;
+      top: 0;
+      font-weight: 700;
+    }
+    tr:hover td { background: rgba(51, 65, 85, 0.25); }
+
+    .alert {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .alert.error {
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+      display: block;
+    }
+    .alert.warn {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+      display: block;
+    }
+
+    .anim-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      font-size: 0.78rem;
+    }
+    .anim-bar input[type="range"] { width: 110px; padding: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>
+        <span>🌳 LMIS Tree Visualizer</span>
+        <span class="badge">EF234304 • Teori Graph</span>
+      </h1>
+      <p>Tugas Praktikum 1 — Largest Monotonically Increasing Subsequence (Materi TG 02 Tree, Hal. 3)</p>
+    </div>
+    <div class="row">
+      <span id="engineBadge" class="badge sky">Memeriksa Engine...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- LEFT SIDEBAR: INPUT & TREE METRICS -->
+    <aside class="stack">
+      <section class="card">
+        <h2>1. Input & Konfigurasi</h2>
+        <div id="errorBox" class="alert"></div>
+
+        <div class="stack" style="gap: 11px;">
+          <div>
+            <label for="presetSelect">Preset Contoh (termasuk Slide 3)</label>
+            <select id="presetSelect">
+              <option value="slide3">Contoh Slide 3 (TG 02 Tree): 4, 1, 13, 7, 0, 2, 8, 11, 3</option>
+              <option value="duplicates">Duplikat (Strict vs Non-Decreasing): 3, 1, 2, 2, 4, 2, 5</option>
+              <option value="negative">Bilangan Negatif &amp; Nol: -5, 2, -3, 0, -1, 4, 1, 6</option>
+              <option value="decimals">Bilangan Desimal: 1.5, 0.2, 2.8, 1.9, 3.4, 2.1, 4.0</option>
+              <option value="decreasing">Terurut Menurun: 12, 9, 7, 5, 3, 1</option>
+              <option value="increasing">Terurut Menaik: 1, 2, 3, 4, 5, 6</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="seqInput">Urutan Bilangan (pisah koma / spasi / baris baru)</label>
+            <textarea id="seqInput" rows="3" placeholder="Contoh: 4, 1, 13, 7, 0, 2, 8, 11, 3">4, 1, 13, 7, 0, 2, 8, 11, 3</textarea>
+          </div>
+
+          <div>
+            <label>Mode Monotonically Increasing</label>
+            <div class="toggle-group">
+              <button id="btnStrict" class="active" type="button">Strictly (&lt;)</button>
+              <button id="btnNonDec" type="button">Non-Decreasing (&le;)</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <button id="btnSolve" class="primary" style="flex: 1;" type="button">▶ Hitung &amp; Visualisasikan</button>
+          </div>
+
+          <hr style="border: 0; border-top: 1px solid #1e293b; width: 100%; margin: 2px 0;" />
+
+          <div>
+            <label>Generator Urutan Acak</label>
+            <div class="row" style="gap: 6px;">
+              <input id="randLen" type="number" min="1" max="50" value="9" style="width: 68px;" title="Panjang urutan" />
+              <input id="randLow" type="number" value="0" style="width: 68px;" title="Min" />
+              <input id="randHigh" type="number" value="18" style="width: 68px;" title="Max" />
+              <button id="btnRandom" type="button" style="flex: 1;">🎲 Acak</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="fileInput">Impor dari File (.txt / .csv)</label>
+            <input id="fileInput" type="file" accept=".txt,.csv" style="font-size: 0.78rem; padding: 6px;" />
+          </div>
+
+          <div>
+            <label>Ekspor Hasil &amp; Diagram</label>
+            <div class="row">
+              <button id="btnExportSvg" type="button" style="flex: 1;">🖼 SVG</button>
+              <button id="btnExportJson" type="button" style="flex: 1;">📄 JSON</button>
+              <button id="btnExportTxt" type="button" style="flex: 1;">📝 TXT</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2. Properti Graf Pohon (TG 02 Tree)</h2>
+        <div class="metrics-grid">
+          <div class="metric-box">
+            <div class="k">Panjang LMIS (l_max)</div>
+            <div id="mLength" class="v green">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="k">Total Solusi LMIS</div>
+            <div id="mSolCount" class="v green">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="k">Jumlah Vertex (v)</div>
+            <div id="mVertex" class="v sky">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="k">Jumlah Edge (&epsilon;)</div>
+            <div id="mEdge" class="v sky">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="k">Pendant Vertex (d=1)</div>
+            <div id="mPendant" class="v">-</div>
+          </div>
+          <div class="metric-box">
+            <div class="k">Cut Vertex (d&gt;1)</div>
+            <div id="mCut" class="v">-</div>
+          </div>
+        </div>
+        <div id="theoremList" class="theorem-list"></div>
+      </section>
+    </aside>
+
+    <!-- RIGHT WORKSPACE: SOLUTIONS + TREE CANVAS / DP / COMPARISON -->
+    <section class="stack">
+      <div class="card">
+        <h2>
+          <span>Hasil LMIS &amp; Pemetaan Indeks Urutan</span>
+          <span id="consistencyBadge" class="badge">Siap</span>
+        </h2>
+        <div id="warnBox" class="alert"></div>
+
+        <label>Urutan Input (sorot otomatis sesuai solusi LMIS yang dipilih):</label>
+        <div id="seqStrip" class="seq-strip" style="margin-bottom: 12px;"></div>
+
+        <label>Solusi LMIS Optimal (klik chip untuk menyorot jalur spesifik pada pohon):</label>
+        <div id="solutionsWrap" class="solutions-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="tabTree" type="button">🌳 Visualisasi Pohon LMIS</button>
+          <button class="tab-btn" data-tab="tabCompare" type="button">⚡ Perbandingan 3 Algoritma</button>
+          <button class="tab-btn" data-tab="tabDP" type="button">📊 Tabel Dynamic Programming</button>
+        </div>
+
+        <!-- TAB 1: TREE VISUALIZER -->
+        <div id="tabTree" class="tab-pane active">
+          <div class="anim-bar">
+            <strong>Animasi Pembentukan Tree:</strong>
+            <button id="btnAnimPlay" type="button">▶ Play</button>
+            <button id="btnAnimStep" type="button">⏭ Step</button>
+            <button id="btnAnimAll" type="button">⏩ Tampilkan Semua</button>
+            <button id="btnAnimReset" type="button">⏮ Reset</button>
+            <span style="color: var(--muted);">Kecepatan:</span>
+            <input id="animSpeed" type="range" min="40" max="600" value="180" />
+            <span id="animCounter" style="margin-left: auto; color: var(--sky); font-weight: 600;">0 / 0 simpul</span>
+          </div>
+
+          <div class="canvas-toolbar">
+            <div class="row">
+              <button id="btnZoomIn" type="button">＋ Zoom In</button>
+              <button id="btnZoomOut" type="button">－ Zoom Out</button>
+              <button id="btnFit" type="button">⛶ Fit Layar</button>
+              <button id="btnHighlightAll" type="button" class="active">★ Sorot Semua LMIS</button>
+            </div>
+            <span style="font-size: 0.76rem; color: var(--muted);">Tips: Drag kanvas untuk geser • Scroll untuk zoom • Hover simpul untuk detail Teorema 2-1</span>
+          </div>
+
+          <div id="svgStage" class="svg-stage">
+            <svg id="treeSvg"></svg>
+            <div id="nodeTooltip" class="tooltip"></div>
+          </div>
+
+          <div class="legend">
+            <span><span class="dot" style="background:#38bdf8;"></span>Root (&empty;, level 0)</span>
+            <span><span class="dot" style="background:#10b981;"></span>Jalur LMIS Optimal</span>
+            <span><span class="dot" style="background:#f59e0b;"></span>Jalur LMIS Terpilih</span>
+            <span><span class="dot" style="background:#475569;"></span>Simpul Subsequence Lainnya</span>
+          </div>
+        </div>
+
+        <!-- TAB 2: ALGORITHM COMPARISON -->
+        <div id="tabCompare" class="tab-pane">
+          <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
+            Validasi silang antara pendekatan <strong>Tree (Materi TG 02 Hal. 3)</strong>, <strong>Dynamic Programming O(n&sup2;)</strong>, dan <strong>Patience Sorting / Binary Search O(n log n)</strong>.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Algoritma</th>
+                  <th>Kompleksitas Waktu</th>
+                  <th>Panjang LMIS</th>
+                  <th>Solusi Ditemukan</th>
+                  <th>Waktu (ms)</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="compareBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: DP TABLE -->
+        <div id="tabDP" class="tab-pane">
+          <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0;">
+            Tabel <code>dp[i]</code> menyatakan panjang LMIS terpanjang yang berakhir pada elemen ke-<code>i</code> beserta seluruh predecessor optimalnya.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Indeks (i)</th>
+                  <th>Nilai a[i]</th>
+                  <th>Panjang dp[i]</th>
+                  <th>Predecessor Optimal</th>
+                  <th>Jumlah Path Optimal</th>
+                </tr>
+              </thead>
+              <tbody id="dpBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // STATE & PRESETS
+    // =========================================================================
+    const PRESETS = {
+      slide3: [4, 1, 13, 7, 0, 2, 8, 11, 3],
+      duplicates: [3, 1, 2, 2, 4, 2, 5],
+      negative: [-5, 2, -3, 0, -1, 4, 1, 6],
+      decimals: [1.5, 0.2, 2.8, 1.9, 3.4, 2.1, 4.0],
+      decreasing: [12, 9, 7, 5, 3, 1],
+      increasing: [1, 2, 3, 4, 5, 6],
+    };
+
+    const state = {
+      useBackend: false,
+      strict: true,
+      data: null,
+      selectedSolutionIdx: null, // null = highlight all optimal paths
+      layout: null,
+      viewBox: { x: 0, y: 0, w: 900, h: 520 },
+      isPanning: false,
+      panStart: { x: 0, y: 0 },
+      animVisibleCount: Infinity,
+      animTimer: null,
+    };
+
+    // =========================================================================
+    // CLIENT-SIDE JS FALLBACK ENGINE (agar file:// langsung jalan tanpa server)
+    // =========================================================================
+    function parseSeqJS(raw) {
+      const cleaned = raw.trim().replace(/[\[\]()]/g, " ");
+      if (!cleaned) return [];
+      const tokens = cleaned.split(/[\s,;]+/).filter(Boolean);
+      const out = [];
+      for (const tok of tokens) {
+        const num = Number(tok);
+        if (!Number.isFinite(num)) throw new Error(`Token bukan bilangan valid: '${tok}'`);
+        out.push(num);
+      }
+      return out;
+    }
+
+    function solveLocalJS(seq, strict, maxNodes = 3000) {
+      const cmp = (a, b) => (strict ? a < b : a <= b);
+      const tTree0 = performance.now();
+      let nextId = 1;
+      let truncated = false;
+      const root = { id: 0, seq_index: -1, value: null, label: "ROOT", level: 0, parent_id: null, build_order: 0, is_lmis_node: false, children: [] };
+
+      function build(parent, startIdx) {
+        for (let j = startIdx; j < seq.length; j++) {
+          if (parent.value === null || cmp(parent.value, seq[j])) {
+            if (nextId >= maxNodes) { truncated = true; return; }
+            const child = {
+              id: nextId,
+              seq_index: j,
+              value: seq[j],
+              label: String(seq[j]),
+              level: parent.level + 1,
+              parent_id: parent.id,
+              build_order: nextId,
+              is_lmis_node: false,
+              children: [],
+            };
+            nextId++;
+            parent.children.push(child);
+            build(child, j + 1);
+            if (truncated) return;
+          }
+        }
+      }
+      build(root, 0);
+
+      let vCount = 0, eCount = 0, maxLevel = 0, pendant = 0, leaves = 0, cutV = 0;
+      const stack = [root];
+      while (stack.length) {
+        const node = stack.pop();
+        vCount++;
+        if (node.level > maxLevel) maxLevel = node.level;
+        const deg = node.children.length + (node.parent_id === null ? 0 : 1);
+        if (deg === 1) pendant++;
+        if (deg > 1) cutV++;
+        if (!node.children.length) leaves++;
+        else {
+          eCount += node.children.length;
+          for (const c of node.children) stack.push(c);
+        }
+      }
+
+      const treePaths = [];
+      let totalTreeOpt = 0;
+      function markOpt(node, path) {
+        if (node.level === maxLevel && node.level > 0) {
+          node.is_lmis_node = true;
+          totalTreeOpt++;
+          if (treePaths.length < 500) treePaths.push([...path]);
+          return true;
+        }
+        let ok = false;
+        for (const c of node.children) {
+          path.push(c.seq_index);
+          if (markOpt(c, path)) ok = true;
+          path.pop();
+        }
+        if (ok) node.is_lmis_node = true;
+        return ok;
+      }
+      markOpt(root, []);
+      const tTree = performance.now() - tTree0;
+
+      // DP O(n^2)
+      const tDp0 = performance.now();
+      const n = seq.length;
+      const dp = Array(n).fill(1);
+      const cnt = Array(n).fill(1);
+      const preds = Array.from({ length: n }, () => []);
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < i; j++) {
+          if (cmp(seq[j], seq[i])) {
+            if (dp[j] + 1 > dp[i]) { dp[i] = dp[j] + 1; preds[i] = [j]; cnt[i] = cnt[j]; }
+            else if (dp[j] + 1 === dp[i]) { preds[i].push(j); cnt[i] += cnt[j]; }
+          }
+        }
+      }
+      const dpMax = n ? Math.max(...dp) : 0;
+      const totalDpOpt = dp.reduce((acc, v, i) => (v === dpMax ? acc + cnt[i] : acc), 0);
+
+      const dpFrom = Array(n).fill(1);
+      const nextOpt = Array.from({ length: n }, () => []);
+      for (let i = n - 1; i >= 0; i--) {
+        for (let j = i + 1; j < n; j++) {
+          if (cmp(seq[i], seq[j])) {
+            if (1 + dpFrom[j] > dpFrom[i]) { dpFrom[i] = 1 + dpFrom[j]; nextOpt[i] = [j]; }
+            else if (1 + dpFrom[j] === dpFrom[i]) nextOpt[i].push(j);
+          }
+        }
+      }
+      const dpPaths = [];
+      function recDp(curr, p) {
+        if (dpPaths.length >= 500) return;
+        if (p.length === dpMax) { dpPaths.push([...p]); return; }
+        for (const nx of nextOpt[curr]) { p.push(nx); recDp(nx, p); p.pop(); }
+      }
+      for (let i = 0; i < n; i++) if (dpFrom[i] === dpMax) recDp(i, [i]);
+      const tDp = performance.now() - tDp0;
+
+      // Binary Search O(n log n)
+      const tBs0 = performance.now();
+      const tails = [];
+      for (const val of seq) {
+        let l = 0, r = tails.length;
+        while (l < r) {
+          const m = (l + r) >> 1;
+          if (strict ? tails[m] < val : tails[m] <= val) l = m + 1;
+          else r = m;
+        }
+        tails[l] = val;
+      }
+      const tBs = performance.now() - tBs0;
+
+      const chosenPaths = truncated ? dpPaths : treePaths;
+      return {
+        sequence: seq,
+        strict,
+        consistent: dpMax === tails.length && (truncated || maxLevel === dpMax),
+        tree_truncated: truncated,
+        length: truncated ? dpMax : maxLevel,
+        subsequences: chosenPaths.map((p) => p.map((i) => seq[i])),
+        subsequence_indices: chosenPaths,
+        total_optimal_count: truncated ? totalDpOpt : totalTreeOpt,
+        tree: root,
+        tree_metrics: {
+          vertex_count: vCount,
+          edge_count: eCount,
+          theorem_2_1_unique_path: eCount === vCount - 1,
+          theorem_2_2_edge_formula: eCount === vCount - 1,
+          max_level: maxLevel,
+          root_eccentricity: maxLevel,
+          pendant_vertex_count: pendant,
+          leaf_count: leaves,
+          internal_vertex_count: vCount - pendant,
+          cut_vertex_count: cutV,
+          truncated,
+        },
+        dp_table: seq.map((v, i) => ({
+          index: i, value: v, dp_length: dp[i], predecessors: preds[i], path_count: cnt[i],
+        })),
+        comparison: [
+          { algorithm: "Tree-Based Search (Slide 3)", complexity: "O(2^n) worst-case", length: maxLevel, solutions_found: totalTreeOpt, elapsed_ms: Number(tTree.toFixed(4)), extra: `v=${vCount}, e=${eCount}${truncated ? " [TRUNCATED]" : ""}` },
+          { algorithm: "Dynamic Programming (DAG)", complexity: "O(n^2)", length: dpMax, solutions_found: totalDpOpt, elapsed_ms: Number(tDp.toFixed(4)), extra: `n=${n} tabel DP` },
+          { algorithm: "Patience Sorting (Binary Search)", complexity: "O(n log n)", length: tails.length, solutions_found: tails.length ? 1 : 0, elapsed_ms: Number(tBs.toFixed(4)), extra: "1 solusi optimal (skala besar)" },
+        ],
+        notes: truncated ? [`Pohon dibatasi hingga ${maxNodes} simpul; solusi eksak diambil dari DP O(n^2).`] : [],
+      };
+    }
+
+    // =========================================================================
+    // TREE LAYOUT & INTERACTIVE SVG RENDERER
+    // =========================================================================
+    function computeLayout(root) {
+      const nodes = [];
+      const edges = [];
+      const byId = new Map();
+      const xStep = 52;
+      const yStep = 82;
+      const padX = 50;
+      const padY = 54;
+      let leafCursor = 0;
+
+      function traverse(node, parentPathIds, parentSeqPath) {
+        const pathIds = [...parentPathIds, node.id];
+        const seqPath = node.value === null ? [] : [...parentSeqPath, node.seq_index];
+        const valPath = node.value === null ? [] : [...parentSeqPath.map((idx) => state.data.sequence[idx]), node.value];
+        const childXs = [];
+
+        for (const child of node.children || []) {
+          const cx = traverse(child, pathIds, seqPath);
+          childXs.push(cx);
+          edges.push({
+            parentId: node.id,
+            childId: child.id,
+            isLmis: Boolean(node.is_lmis_node && child.is_lmis_node),
+            buildOrder: child.build_order,
+          });
+        }
+
+        let x;
+        if (!childXs.length) {
+          x = padX + leafCursor * xStep;
+          leafCursor++;
+        } else {
+          x = (childXs[0] + childXs[childXs.length - 1]) / 2;
+        }
+        const y = padY + node.level * yStep;
+        const item = { ...node, x, y, pathIds, seqPath, valPath };
+        nodes.push(item);
+        byId.set(node.id, item);
+        return x;
+      }
+
+      traverse(root, [], []);
+      const xs = nodes.map((n) => n.x);
+      const ys = nodes.map((n) => n.y);
+      const minX = Math.min(...xs) - 60;
+      const maxX = Math.max(...xs) + 60;
+      const minY = Math.min(...ys) - 44;
+      const maxY = Math.max(...ys) + 60;
+      return {
+        nodes,
+        edges,
+        byId,
+        bounds: { x: minX, y: minY, w: Math.max(540, maxX - minX), h: Math.max(320, maxY - minY) },
+      };
+    }
+
+    function getSelectedNodeIds() {
+      if (state.selectedSolutionIdx === null || !state.layout || !state.data) return new Set();
+      const targetSeqIndices = state.data.subsequence_indices[state.selectedSolutionIdx];
+      if (!targetSeqIndices) return new Set();
+      const targetKey = targetSeqIndices.join(",");
+      for (const node of state.layout.nodes) {
+        if (node.seqPath.join(",") === targetKey) {
+          return new Set(node.pathIds);
+        }
+      }
+      return new Set();
+    }
+
+    function renderTreeSvg() {
+      const svg = document.getElementById("treeSvg");
+      if (!state.layout) {
+        svg.innerHTML = "";
+        return;
+      }
+      const { nodes, edges, byId } = state.layout;
+      const maxOrder = state.animVisibleCount;
+      const selectedIds = getSelectedNodeIds();
+      const hasSingleSelection = selectedIds.size > 0;
+
+      const visibleNodes = nodes.filter((n) => n.build_order <= maxOrder);
+      document.getElementById("animCounter").textContent = `${visibleNodes.length} / ${nodes.length} simpul`;
+
+      const edgeMarkup = edges
+        .filter((e) => e.buildOrder <= maxOrder)
+        .map((e) => {
+          const p = byId.get(e.parentId);
+          const c = byId.get(e.childId);
+          const isPicked = hasSingleSelection && selectedIds.has(e.parentId) && selectedIds.has(e.childId);
+          let stroke = "#334155";
+          let sw = 1.5;
+          let opacity = hasSingleSelection ? 0.25 : 0.8;
+
+          if (isPicked) {
+            stroke = "#f59e0b";
+            sw = 3.4;
+            opacity = 1;
+          } else if (!hasSingleSelection && e.isLmis) {
+            stroke = "#10b981";
+            sw = 2.8;
+            opacity = 1;
+          }
+          return `<line x1="${p.x}" y1="${p.y}" x2="${c.x}" y2="${c.y}" stroke="${stroke}" stroke-width="${sw}" stroke-opacity="${opacity}" stroke-linecap="round"/>`;
+        })
+        .join("");
+
+      const nodeMarkup = visibleNodes
+        .map((n) => {
+          const isPicked = hasSingleSelection && selectedIds.has(n.id);
+          let fill = "#1e293b";
+          let stroke = "#64748b";
+          let txt = "#e2e8f0";
+          let opacity = hasSingleSelection ? 0.35 : 1;
+
+          if (n.value === null) {
+            fill = "#0c4a6e";
+            stroke = "#38bdf8";
+            txt = "#e0f2fe";
+            opacity = 1;
+          } else if (isPicked) {
+            fill = "#78350f";
+            stroke = "#fbbf24";
+            txt = "#fef3c7";
+            opacity = 1;
+          } else if (!hasSingleSelection && n.is_lmis_node) {
+            fill = "#065f46";
+            stroke = "#34d399";
+            txt = "#ecfdf5";
+            opacity = 1;
+          }
+
+          const label = n.value === null ? "∅" : String(n.label);
+          const fontSize = label.length <= 2 ? 12 : label.length <= 4 ? 10 : 8;
+          return `
+            <g class="tree-node" data-id="${n.id}" style="cursor:pointer;" opacity="${opacity}">
+              <circle cx="${n.x}" cy="${n.y}" r="18" fill="${fill}" stroke="${stroke}" stroke-width="${isPicked ? 3 : 2}"/>
+              <text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="${txt}" font-size="${fontSize}" font-weight="700" font-family="ui-monospace, monospace">${label}</text>
+            </g>`;
+        })
+        .join("");
+
+      svg.innerHTML = `<g id="edgeLayer">${edgeMarkup}</g><g id="nodeLayer">${nodeMarkup}</g>`;
+      applyViewBox();
+      bindNodeHover();
+    }
+
+    function applyViewBox() {
+      const svg = document.getElementById("treeSvg");
+      const vb = state.viewBox;
+      svg.setAttribute("viewBox", `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+    }
+
+    function fitViewBox() {
+      if (!state.layout) return;
+      state.viewBox = { ...state.layout.bounds };
+      applyViewBox();
+    }
+
+    function bindNodeHover() {
+      const tooltip = document.getElementById("nodeTooltip");
+      const stage = document.getElementById("svgStage");
+      document.querySelectorAll(".tree-node").forEach((el) => {
+        el.addEventListener("mouseenter", (ev) => {
+          const id = Number(el.getAttribute("data-id"));
+          const node = state.layout.byId.get(id);
+          if (!node) return;
+          const role = node.value === null ? "Root (Level 0)" : (node.children.length === 0 ? "Leaf / Pendant Vertex" : "Internal / Cut Vertex");
+          const pathTxt = node.valPath.length ? node.valPath.join(" → ") : "∅";
+          tooltip.innerHTML = `
+            <div style="font-weight:700; color:#38bdf8; margin-bottom:3px;">
+              ${node.value === null ? "Dummy Root (∅)" : `Nilai: ${node.label} (indeks ${node.seq_index})`}
+            </div>
+            <div>Level l<sub>i</sub>: <strong>${node.level}</strong> • Anak: <strong>${node.children.length}</strong></div>
+            <div>Status: <strong>${role}</strong></div>
+            <div style="margin-top:4px; color:#6ee7b7;">Path Unik (Teorema 2-1):<br/><code>${pathTxt}</code></div>
+          `;
+          tooltip.style.display = "block";
+        });
+        el.addEventListener("mousemove", (ev) => {
+          const rect = stage.getBoundingClientRect();
+          tooltip.style.left = `${Math.min(rect.width - 260, ev.clientX - rect.left + 14)}px`;
+          tooltip.style.top = `${Math.min(rect.height - 110, ev.clientY - rect.top + 14)}px`;
+        });
+        el.addEventListener("mouseleave", () => {
+          tooltip.style.display = "none";
+        });
+      });
+    }
+
+    // =========================================================================
+    // RENDER DASHBOARD PANELS
+    // =========================================================================
+    function renderAll() {
+      const d = state.data;
+      if (!d) return;
+
+      // Metrics
+      document.getElementById("mLength").textContent = d.length;
+      document.getElementById("mSolCount").textContent = d.total_optimal_count;
+      const m = d.tree_metrics;
+      document.getElementById("mVertex").textContent = m ? m.vertex_count : "-";
+      document.getElementById("mEdge").textContent = m ? m.edge_count : "-";
+      document.getElementById("mPendant").textContent = m ? m.pendant_vertex_count : "-";
+      document.getElementById("mCut").textContent = m ? m.cut_vertex_count : "-";
+
+      const thList = document.getElementById("theoremList");
+      if (m) {
+        thList.innerHTML = `
+          <div class="theorem-item"><strong>Teorema 2-1:</strong> ${m.theorem_2_1_unique_path ? "✓ Terpenuhi" : "✗"} — Setiap pasang vertex terhubung path unik dari root.</div>
+          <div class="theorem-item"><strong>Teorema 2-2 (&epsilon; = v - 1):</strong> ${m.theorem_2_2_edge_formula ? "✓ Terpenuhi" : "✗"} — ${m.edge_count} = ${m.vertex_count} - 1.</div>
+          <div class="theorem-item"><strong>Teorema 2-5 (Cut Vertex):</strong> Terdapat ${m.cut_vertex_count} vertex dengan d(v) &gt; 1 dan ${m.leaf_count} simpul daun.</div>
+          <div class="theorem-item"><strong>Eccentricity Root:</strong> E(root) = l<sub>max</sub> = ${m.max_level} (= panjang LMIS).</div>
+        `;
+      }
+
+      // Consistency badge & warnings
+      const cBadge = document.getElementById("consistencyBadge");
+      cBadge.textContent = d.consistent ? "✓ Validasi 3 Algoritma Konsisten" : "⚠ Cek Konsistensi";
+      const warnBox = document.getElementById("warnBox");
+      if (d.notes && d.notes.length) {
+        warnBox.className = "alert warn";
+        warnBox.innerHTML = d.notes.join("<br/>");
+      } else {
+        warnBox.className = "alert";
+        warnBox.textContent = "";
+      }
+
+      // Sequence strip
+      renderSequenceStrip();
+
+      // Solutions chips
+      const solWrap = document.getElementById("solutionsWrap");
+      if (!d.subsequences.length) {
+        solWrap.innerHTML = `<span style="color:var(--muted); font-size:0.82rem;">Tidak ada subsequence (urutan kosong).</span>`;
+      } else {
+        solWrap.innerHTML = d.subsequences
+          .slice(0, 60)
+          .map((sub, i) => {
+            const sel = state.selectedSolutionIdx === i ? "selected" : "";
+            return `<button type="button" class="sol-chip ${sel}" data-sol="${i}">#${i + 1}: [${sub.join(" → ")}]</button>`;
+          })
+          .join("");
+        solWrap.querySelectorAll(".sol-chip").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-sol"));
+            state.selectedSolutionIdx = state.selectedSolutionIdx === idx ? null : idx;
+            document.getElementById("btnHighlightAll").classList.toggle("active", state.selectedSolutionIdx === null);
+            renderSequenceStrip();
+            solWrap.querySelectorAll(".sol-chip").forEach((b) =>
+              b.classList.toggle("selected", Number(b.getAttribute("data-sol")) === state.selectedSolutionIdx)
+            );
+            renderTreeSvg();
+          });
+        });
+      }
+
+      // Comparison table
+      document.getElementById("compareBody").innerHTML = (d.comparison || [])
+        .map(
+          (r) => `
+          <tr>
+            <td><strong>${r.algorithm}</strong></td>
+            <td><code>${r.complexity}</code></td>
+            <td style="color:#34d399; font-weight:700;">${r.length}</td>
+            <td>${r.solutions_found}</td>
+            <td>${r.elapsed_ms}</td>
+            <td style="color:var(--muted);">${r.extra}</td>
+          </tr>`
+        )
+        .join("");
+
+      // DP table
+      document.getElementById("dpBody").innerHTML = (d.dp_table || [])
+        .map(
+          (r) => `
+          <tr>
+            <td>${r.index}</td>
+            <td><strong>${r.value}</strong></td>
+            <td style="color:${r.dp_length === d.length ? "#34d399" : "#e2e8f0"}; font-weight:700;">${r.dp_length}</td>
+            <td><code>${r.predecessors.length ? r.predecessors.join(", ") : "-"}</code></td>
+            <td>${r.path_count}</td>
+          </tr>`
+        )
+        .join("");
+
+      // Tree layout
+      if (d.tree) {
+        stopAnim();
+        state.layout = computeLayout(d.tree);
+        state.animVisibleCount = state.layout.nodes.length;
+        fitViewBox();
+        renderTreeSvg();
+      }
+    }
+
+    function renderSequenceStrip() {
+      const d = state.data;
+      const strip = document.getElementById("seqStrip");
+      const activeSet = new Set(
+        state.selectedSolutionIdx !== null && d.subsequence_indices[state.selectedSolutionIdx]
+          ? d.subsequence_indices[state.selectedSolutionIdx]
+          : d.subsequence_indices[0] || []
+      );
+      strip.innerHTML = d.sequence
+        .slice(0, 60)
+        .map(
+          (v, i) => `
+          <div class="seq-cell ${activeSet.has(i) ? "hl" : ""}">
+            <div class="idx">i=${i}</div>
+            <div class="val">${v}</div>
+          </div>`
+        )
+        .join("");
+    }
+
+    // =========================================================================
+    // SOLVE & NETWORK ACTIONS
+    // =========================================================================
+    async function detectBackend() {
+      const badge = document.getElementById("engineBadge");
+      try {
+        const res = await fetch("/api/health");
+        if (res.ok) {
+          state.useBackend = true;
+          badge.textContent = "🐍 Python Backend Aktif";
+          return;
+        }
+      } catch (_) {}
+      state.useBackend = false;
+      badge.textContent = "⚡ Mode Standalone Browser";
+    }
+
+    async function solveNow() {
+      const errBox = document.getElementById("errorBox");
+      errBox.className = "alert";
+      errBox.textContent = "";
+      const raw = document.getElementById("seqInput").value;
+      state.selectedSolutionIdx = null;
+      document.getElementById("btnHighlightAll").classList.add("active");
+
+      try {
+        if (state.useBackend) {
+          const res = await fetch("/api/solve", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sequence: raw, strict: state.strict, max_nodes: 2000 }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Gagal memproses input.");
+          state.data = data;
+        } else {
+          const seq = parseSeqJS(raw);
+          state.data = solveLocalJS(seq, state.strict, 2000);
+        }
+        renderAll();
+      } catch (err) {
+        errBox.className = "alert error";
+        errBox.textContent = err.message;
+      }
+    }
+
+    // =========================================================================
+    // ANIMATION CONTROLS
+    // =========================================================================
+    function stopAnim() {
+      if (state.animTimer) {
+        clearInterval(state.animTimer);
+        state.animTimer = null;
+        document.getElementById("btnAnimPlay").textContent = "▶ Play";
+      }
+    }
+
+    function toggleAnim() {
+      if (!state.layout) return;
+      if (state.animTimer) {
+        stopAnim();
+        return;
+      }
+      const total = state.layout.nodes.length - 1;
+      if (state.animVisibleCount >= total) state.animVisibleCount = 0;
+      document.getElementById("btnAnimPlay").textContent = "⏸ Pause";
+      const speed = 640 - Number(document.getElementById("animSpeed").value);
+      state.animTimer = setInterval(() => {
+        state.animVisibleCount++;
+        renderTreeSvg();
+        if (state.animVisibleCount >= total) stopAnim();
+      }, Math.max(30, speed));
+    }
+
+    // =========================================================================
+    // EXPORT HELPERS
+    // =========================================================================
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // EVENT WIRING
+    // =========================================================================
+    document.getElementById("presetSelect").addEventListener("change", (e) => {
+      const seq = PRESETS[e.target.value];
+      if (seq) {
+        document.getElementById("seqInput").value = seq.join(", ");
+        solveNow();
+      }
+    });
+
+    document.getElementById("btnStrict").addEventListener("click", () => {
+      state.strict = true;
+      document.getElementById("btnStrict").classList.add("active");
+      document.getElementById("btnNonDec").classList.remove("active");
+      solveNow();
+    });
+
+    document.getElementById("btnNonDec").addEventListener("click", () => {
+      state.strict = false;
+      document.getElementById("btnNonDec").classList.add("active");
+      document.getElementById("btnStrict").classList.remove("active");
+      solveNow();
+    });
+
+    document.getElementById("btnSolve").addEventListener("click", solveNow);
+
+    document.getElementById("btnRandom").addEventListener("click", () => {
+      const len = Math.max(1, Math.min(50, Number(document.getElementById("randLen").value) || 9));
+      const low = Number(document.getElementById("randLow").value) || 0;
+      const high = Number(document.getElementById("randHigh").value) || 18;
+      const lo = Math.min(low, high);
+      const hi = Math.max(low, high);
+      const arr = Array.from({ length: len }, () => Math.floor(Math.random() * (hi - lo + 1)) + lo);
+      document.getElementById("seqInput").value = arr.join(", ");
+      solveNow();
+    });
+
+    document.getElementById("fileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = String(reader.result || "");
+        const nums = text.match(/[+-]?\d+(?:\.\d+)?/g);
+        if (nums && nums.length) {
+          document.getElementById("seqInput").value = nums.join(", ");
+          solveNow();
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btnExportSvg").addEventListener("click", async () => {
+      if (state.useBackend) {
+        const res = await fetch("/api/export-svg", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sequence: document.getElementById("seqInput").value, strict: state.strict }),
+        });
+        const svgText = await res.text();
+        downloadBlob(svgText, "lmis_tree.svg", "image/svg+xml");
+      } else {
+        const svgEl = document.getElementById("treeSvg");
+        const content = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${svgEl.getAttribute("viewBox")}" style="background:#0f172a;">${svgEl.innerHTML}</svg>`;
+        downloadBlob(content, "lmis_tree.svg", "image/svg+xml");
+      }
+    });
+
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      if (!state.data) return;
+      downloadBlob(JSON.stringify(state.data, null, 2), "lmis_result.json", "application/json");
+    });
+
+    document.getElementById("btnExportTxt").addEventListener("click", () => {
+      if (!state.data) return;
+      const d = state.data;
+      const text =
+        d.report_text ||
+        [
+          "LAPORAN LMIS (Largest Monotonically Increasing Subsequence)",
+          `Input       : ${d.sequence.join(", ")}`,
+          `Mode        : ${d.strict ? "Strictly Increasing (<)" : "Non-Decreasing (<=)"}`,
+          `Panjang LMIS: ${d.length}`,
+          `Total Solusi: ${d.total_optimal_count}`,
+          "Solusi:",
+          ...d.subsequences.map((s, i) => `  ${i + 1}. [${s.join(" -> ")}]`),
+        ].join("\n");
+      downloadBlob(text, "lmis_report.txt", "text/plain");
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.getAttribute("data-tab");
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === target));
+      });
+    });
+
+    // Animation controls
+    document.getElementById("btnAnimPlay").addEventListener("click", toggleAnim);
+    document.getElementById("btnAnimStep").addEventListener("click", () => {
+      stopAnim();
+      if (!state.layout) return;
+      const total = state.layout.nodes.length - 1;
+      state.animVisibleCount = Math.min(total, state.animVisibleCount >= total ? 0 : state.animVisibleCount + 1);
+      renderTreeSvg();
+    });
+    document.getElementById("btnAnimReset").addEventListener("click", () => {
+      stopAnim();
+      state.animVisibleCount = 0;
+      renderTreeSvg();
+    });
+    document.getElementById("btnAnimAll").addEventListener("click", () => {
+      stopAnim();
+      if (!state.layout) return;
+      state.animVisibleCount = state.layout.nodes.length;
+      renderTreeSvg();
+    });
+
+    // Highlight all
+    document.getElementById("btnHighlightAll").addEventListener("click", () => {
+      state.selectedSolutionIdx = null;
+      document.getElementById("btnHighlightAll").classList.add("active");
+      document.querySelectorAll(".sol-chip").forEach((b) => b.classList.remove("selected"));
+      renderSequenceStrip();
+      renderTreeSvg();
+    });
+
+    // Zoom & Pan
+    function zoomBy(factor) {
+      const vb = state.viewBox;
+      const cx = vb.x + vb.w / 2;
+      const cy = vb.y + vb.h / 2;
+      vb.w *= factor;
+      vb.h *= factor;
+      vb.x = cx - vb.w / 2;
+      vb.y = cy - vb.h / 2;
+      applyViewBox();
+    }
+
+    document.getElementById("btnZoomIn").addEventListener("click", () => zoomBy(0.82));
+    document.getElementById("btnZoomOut").addEventListener("click", () => zoomBy(1.22));
+    document.getElementById("btnFit").addEventListener("click", fitViewBox);
+
+    const stage = document.getElementById("svgStage");
+    stage.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoomBy(e.deltaY > 0 ? 1.1 : 0.9);
+    }, { passive: false });
+
+    stage.addEventListener("mousedown", (e) => {
+      state.isPanning = true;
+      state.panStart = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!state.isPanning) return;
+      const rect = stage.getBoundingClientRect();
+      const dx = ((e.clientX - state.panStart.x) / rect.width) * state.viewBox.w;
+      const dy = ((e.clientY - state.panStart.y) / rect.height) * state.viewBox.h;
+      state.viewBox.x -= dx;
+      state.viewBox.y -= dy;
+      state.panStart = { x: e.clientX, y: e.clientY };
+      applyViewBox();
+    });
+    window.addEventListener("mouseup", () => { state.isPanning = false; });
+
+    // Bootstrap
+    (async () => {
+      await detectBackend();
+      await solveNow();
+    })();
+  </script>
+</body>
+</html>

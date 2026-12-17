@@ -59,3 +59,69 @@ Semua opsi: `python cli.py --help`.
 - `cli.py`: mode argumen dan menu interaktif.
 - `test_lmis.py`: unit test, termasuk pencocokan dengan brute force $2^n$.
 - `sample_data.csv`: contoh input.
+
+---
+
+# Knight's Tour - Tugas Praktikum Teori Graph (EF234304)
+
+Program CLI yang menjalankan bidak kuda mengunjungi semua kotak papan catur 8x8 tepat satu kali:
+
+- **Open tour**: berakhir di sembarang kotak.
+- **Closed tour**: berakhir di kotak yang menyerang kotak awal, sehingga kuda bisa langsung kembali ke awal.
+
+![Contoh rute open tour dari a8](rute.svg)
+
+## 1. Model Graf
+
+- **Vertex**: setiap kotak papan (64 vertex).
+- **Edge**: dua kotak yang bisa dilompati kuda dalam satu langkah (pola L).
+- **Open tour** = **Hamiltonian path**, yaitu lintasan yang melewati setiap vertex tepat sekali.
+- **Closed tour** = **Hamiltonian cycle**, yaitu Hamiltonian path yang vertex terakhirnya bertetangga dengan vertex awal.
+
+Graf kuda bersifat **bipartit**: setiap langkah kuda selalu berpindah warna kotak. Akibatnya:
+
+- Pada papan dengan jumlah kotak ganjil (5x5, 7x7), closed tour mustahil.
+- Pada papan seperti itu, open tour hanya bisa dimulai dari warna yang jumlahnya lebih banyak.
+
+## 2. Algoritma
+
+**DFS backtracking + aturan Warnsdorff**:
+
+1. Mulai dari kotak awal, tandai sebagai sudah dikunjungi.
+2. Dari kotak sekarang, daftar semua langkah kuda ke kotak yang belum dikunjungi.
+3. **Warnsdorff**: urutkan kandidat dari yang punya **jalan keluar paling sedikit**. Kotak yang "sempit" didahulukan supaya tidak terjebak di akhir.
+4. Coba kandidat satu per satu secara rekursif. Kalau buntu, mundur (*backtrack*) dan coba kandidat berikutnya.
+5. Selesai jika semua kotak sudah dikunjungi. Untuk closed tour, kotak terakhir juga harus bertetangga dengan kotak awal.
+
+Untuk closed tour, program mencari cycle dari pojok `a1`, lalu memutar urutannya agar dimulai dari kotak pilihan. Cara ini sah karena cycle tidak punya titik awal, dan pencarian langsung dari beberapa kotak awal bisa backtracking sangat lama.
+
+Setiap hasil diperiksa ulang oleh `is_valid_tour`: semua kotak dikunjungi tepat sekali, setiap langkah adalah langkah kuda, dan (untuk closed tour) kotak terakhir menyerang kotak awal.
+
+## 3. Cara Menjalankan
+
+Butuh Python 3.8+, tanpa library tambahan.
+
+```bash
+# Open tour dari a1
+python knights_tour.py
+
+# Open tour dari kotak lain + simpan gambar rute
+python knights_tour.py --start a8 --svg rute.svg
+
+# Closed tour
+python knights_tour.py --start d4 --closed --svg rute_closed.svg
+
+# Papan lebih kecil (1 sampai 8)
+python knights_tour.py --size 5 --start a1
+
+# Unit test
+python -m unittest test_knights_tour -v
+```
+
+Output terminal berisi papan bernomor (langkah ke berapa kuda tiba di tiap kotak), urutan rute, dan status validasi. File `.svg` bisa dibuka di browser. Gambarnya berisi garis rute, titik merah di kotak awal, dan panah di kotak akhir. Pada closed tour ada garis putus-putus merah dari kotak akhir kembali ke kotak awal.
+
+## 4. Struktur File
+
+- `knights_tour.py`: algoritma, validasi, tampilan papan, ekspor SVG, dan CLI.
+- `test_knights_tour.py`: unit test, termasuk open dan closed tour dari ke-64 kotak awal.
+- `rute.svg`: contoh gambar rute open tour dari a8.
